@@ -7,11 +7,23 @@ import { BookmarkButton } from "@/components/bookmarks";
 import { NewsCard } from "@/components/news-card";
 import { ShareArticle } from "@/components/share-article";
 import { belongsToPrintEdition, getAnnouncements, getStories, getStory } from "@/lib/news";
-import { photo, photoCredits, relatedPhotos } from "@/data/edition-extras";
+import { photo, photoDescriptions, photoDetails, relatedPhotos, type PhotoDetails } from "@/data/edition-extras";
 import { sampleAdvertisements } from "@/data/sample-advertisements";
 import { getSession } from "@/lib/session";
 
 type Props = { params: Promise<{ slug: string }> };
+
+function PhotoCaption({ caption, credit, source }: PhotoDetails) {
+  return (
+    <figcaption className="photo-caption">
+      <span className="photo-caption-text">{caption}</span>
+      {(credit || source) && <span className="photo-attribution">
+        {credit && <span><strong>Foto</strong> {credit}</span>}
+        {source && <span><strong>Fuente</strong> {source}</span>}
+      </span>}
+    </figcaption>
+  );
+}
 
 export async function generateMetadata({ params }: Props) {
   const story = await getStory((await params).slug);
@@ -29,6 +41,7 @@ export default async function StoryPage({ params }: Props) {
   const ad = announcements.find((item) => item.placement === "article" || item.placement === "both");
   const sampleAd = sampleAdvertisements.produce.href === `/noticias/${slug}`
     ? sampleAdvertisements.food : sampleAdvertisements.produce;
+  const mainPhoto = photoDetails[story.image];
   const gallery = fromPrint ? (relatedPhotos[story.slug] ?? []).filter((name) => photo(name) !== story.image) : [];
   const related = [...stories.filter((item) => item.category === story.category && item.slug !== slug),
     ...stories.filter((item) => item.category !== story.category)].slice(0, 3);
@@ -52,8 +65,12 @@ export default async function StoryPage({ params }: Props) {
             </p>
           </header>
           <figure className="article-hero">
-            <div className="article-photo"><Image src={story.image} alt={story.imageAlt ?? ""} fill preload sizes="(max-width: 800px) 100vw, 1020px" /></div>
-            {story.imageCredit && <figcaption>Foto: {story.imageCredit}</figcaption>}
+            <div className={mainPhoto?.portrait ? "article-photo article-photo-portrait" : "article-photo"}>
+              <Image src={story.image} alt={story.imageAlt ?? ""} fill preload sizes={mainPhoto?.portrait
+                ? "(max-width: 680px) 85vw, 420px"
+                : "(max-width: 800px) 100vw, 1080px"} />
+            </div>
+            {mainPhoto && <PhotoCaption {...mainPhoto} />}
           </figure>
         </div>
         <div className="article-body">
@@ -67,14 +84,25 @@ export default async function StoryPage({ params }: Props) {
           </aside>
           <div className="article-copy">
             {story.body.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
-            {gallery.length > 0 && <div className="article-gallery">
-              <h2>Imágenes de la edición</h2>
-              <div>{gallery.map((name, index) => <a href={photo(name)} key={name} target="_blank" rel="noreferrer">
-                <Image src={photo(name)} alt="" width={270} height={160} sizes="(max-width: 600px) 40vw, 270px" />
-                {photoCredits[name] && <small>Foto: {photoCredits[name]}</small>}
-                <span className="sr-only">Ampliar imagen {index + 1}</span>
-              </a>)}</div>
-            </div>}
+            {gallery.length > 0 && <section className="article-gallery" aria-labelledby="article-gallery-heading">
+              <h2 id="article-gallery-heading">Imágenes de la edición</h2>
+              <div className="article-gallery-grid">
+                {gallery.map((name) => {
+                  const src = photo(name);
+                  const details = photoDetails[src];
+
+                  return <figure key={name}>
+                    <a href={src} className="gallery-image-link" target="_blank" rel="noreferrer">
+                      <Image src={src} alt={photoDescriptions[name] ?? ""} fill
+                        sizes="(max-width: 540px) 95vw, (max-width: 800px) 50vw, 325px" />
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                      <span className="sr-only">Ampliar foto en otra pestaña</span>
+                    </a>
+                    {details && <PhotoCaption {...details} />}
+                  </figure>;
+                })}
+              </div>
+            </section>}
           </div>
         </div>
         <AnnouncementCard announcement={sampleAd} sample banner action="Conocer la historia" />

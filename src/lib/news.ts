@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { fallbackAnnouncements, localStories, type NewsStory } from "@/data/news";
-import { additionalStories, originalPhotos, photo, photoCredits, photoDescriptions } from "@/data/edition-extras";
+import { additionalStories, originalPhotos, photo, photoDescriptions } from "@/data/edition-extras";
 import { initialBodies } from "@/data/legacy-edition";
 import { getSupabase } from "@/lib/supabase";
 import { safeImage, safeLink } from "@/lib/media";
@@ -10,7 +10,6 @@ const editionStories = [
     ...story,
     image: photo(originalPhotos[story.id]),
     imageAlt: photoDescriptions[originalPhotos[story.id]],
-    imageCredit: photoCredits[originalPhotos[story.id]],
   })),
   ...additionalStories,
 ];
@@ -63,7 +62,6 @@ function mapRemoteArticle(article: RemoteArticle): NewsStory {
       ? original.body : (article.body ?? "").split(/\n\s*\n/).filter(Boolean),
     image,
     imageAlt: article.image_alt ?? (image === original?.image ? original?.imageAlt : undefined),
-    imageCredit: image === original?.image ? original?.imageCredit : undefined,
     kicker: article.kicker ?? undefined,
     readTime: article.read_time ?? "3 min",
     featured: article.featured ?? false,

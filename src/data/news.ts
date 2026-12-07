@@ -8,7 +8,6 @@ export type NewsStory = {
   body: string[];
   image: string;
   imageAlt?: string;
-  imageCredit?: string;
   archiveOnly?: boolean;
   kicker?: string;
   featured?: boolean;
